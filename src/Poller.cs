@@ -12,6 +12,9 @@ namespace BatteryTray
         HashSet<string> lastPaths;
         List<HidInfo> lastHid;
 
+        /// <summary>The last poll saw a paired device that is asleep and not identified yet.</summary>
+        public bool WantsFastPoll { get; private set; }
+
         public Poller()
         {
             providers = new List<IProvider>
@@ -67,6 +70,7 @@ namespace BatteryTray
                 }
                 foreach (var r in ctx.Results.Skip(before)) ctx.T("  -> " + r);
             }
+            WantsFastPoll = ctx.WantsFastPoll;
             return Merge(ctx.Results);
         }
 

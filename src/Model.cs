@@ -51,6 +51,8 @@ namespace BatteryTray
         public bool HidChanged;
         public Action<string> Trace;
         public readonly List<Reading> Results = new List<Reading>();
+        /// <summary>A provider knows of a device that is paired but asleep and not identified yet: poll more often.</summary>
+        public bool WantsFastPoll;
 
         public void Add(Reading r) => Results.Add(r);
         public void T(string s) => Trace?.Invoke(s);

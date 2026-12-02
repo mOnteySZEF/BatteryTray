@@ -48,7 +48,7 @@ namespace BatteryTray
             layout = new Layout();
             Color fg = light ? Color.FromArgb(26, 26, 26) : Color.FromArgb(255, 255, 255);
             Color low = light ? Color.FromArgb(196, 43, 28) : Color.FromArgb(255, 105, 97);
-            float icon = 20 * scale, gapIconText = 6 * scale, boltW = 8 * scale, gapBolt = 3 * scale;
+            float icon = 20 * IconScale * scale, gapIconText = 5.5f * scale, boltW = 8 * scale, gapBolt = 3 * scale;
             float sepPad = 11 * scale, edgePad = 6 * scale;
 
             using (var font = new Font(Family, 12.5f * scale, FontStyle.Regular, GraphicsUnit.Point))
@@ -100,7 +100,7 @@ namespace BatteryTray
                         }
 
                         float ix = itemX[i];
-                        DrawIcon(g, it.Kind, ix, cy - icon / 2f, scale, isLow ? tc : c);
+                        DrawIcon(g, it.Kind, ix, cy - icon / 2f, scale * IconScale, isLow ? tc : c);
 
                         float tx = ix + icon + gapIconText;
                         var size = g.MeasureString(texts[i], font, 1000, fmt);
@@ -115,13 +115,16 @@ namespace BatteryTray
             }
         }
 
-        /// <summary>Outline icons on a 20 x 20 design grid, 1.5 px strokes.</summary>
+        /// <summary>Icons are designed on a 20 x 20 grid and drawn at 87.5% (17.5 px at 100% scaling).</summary>
+        const float IconScale = 0.875f;
+
+        /// <summary>Outline icons on a 20 x 20 design grid; strokes stay ~1.45 px whatever the icon scale.</summary>
         static void DrawIcon(Graphics g, DeviceKind kind, float x, float y, float s, Color c)
         {
             var state = g.Save();
             g.TranslateTransform(x, y);
             g.ScaleTransform(s, s);
-            using (var pen = new Pen(c, 1.5f) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
+            using (var pen = new Pen(c, 1.45f / IconScale) { LineJoin = LineJoin.Round, StartCap = LineCap.Round, EndCap = LineCap.Round })
             using (var brush = new SolidBrush(c))
             {
                 switch (kind)

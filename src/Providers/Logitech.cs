@@ -272,7 +272,11 @@ namespace BatteryTray
             {
                 ctx.T("    " + ex.Message);
                 if (ex.IsIo) c.Broken = true;
-                else if (ex.V1 && (ex.Code == 0x09 || ex.Code == 0x04)) slot.Next = DateTime.UtcNow;       // paired, asleep: retry every poll
+                else if (ex.V1 && (ex.Code == 0x09 || ex.Code == 0x04))                                        // paired, asleep: retry every poll
+                {
+                    slot.Next = DateTime.UtcNow;
+                    ctx.WantsFastPoll = true;
+                }
                 else if (ex.IsTimeout) slot.Next = DateTime.UtcNow.AddSeconds(60);
                 else slot.Next = DateTime.UtcNow.AddMinutes(5);                                               // empty slot / not HID++ 2.0
                 if (!c.Broken && !c.Pending.Contains(slot)) c.Pending.Add(slot);

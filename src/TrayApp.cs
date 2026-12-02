@@ -286,7 +286,7 @@ namespace BatteryTray
                     catch (Exception ex) { Log.Write("Poll failed: " + ex); rs = new List<Reading>(); }
                     if (quitting) break;
                     try { form.BeginInvoke(new Action(() => OnResults(rs))); } catch { }
-                    bool allOk = rs.All(r => r.Status == DevStatus.Ok);
+                    bool allOk = rs.All(r => r.Status == DevStatus.Ok) && !poller.WantsFastPoll;
                     wake.WaitOne(allOk ? PollOkMs : PollRetryMs);
                 }
             }
