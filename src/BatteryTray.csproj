@@ -15,7 +15,7 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <DebugType>none</DebugType>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
-    <Version>2.1.1</Version>
+    <Version>2.1.2</Version>
     <Product>BatteryTray</Product>
     <AssemblyTitle>BatteryTray - battery level of wireless mice, keyboards, headsets and controllers</AssemblyTitle>
     <Description>Shows the battery level of wireless peripherals as tray icons on the Windows taskbar.</Description>

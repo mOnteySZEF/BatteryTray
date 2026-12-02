@@ -197,7 +197,9 @@ namespace BatteryTray
         const int WS_EX_LAYERED = 0x80000, WS_EX_TOOLWINDOW = 0x80, WS_EX_NOACTIVATE = 0x08000000;
         const int GWL_STYLE = -16;
         const int WM_MOUSEACTIVATE = 0x21, MA_NOACTIVATE = 3;
-        const int WM_LBUTTONUP = 0x202, WM_RBUTTONUP = 0x205, WM_MOUSEMOVE = 0x200, WM_MOUSELEAVE = 0x2A3;
+        const int WM_LBUTTONDOWN = 0x201, WM_LBUTTONUP = 0x202, WM_LBUTTONDBLCLK = 0x203;
+        const int WM_RBUTTONDOWN = 0x204, WM_RBUTTONUP = 0x205, WM_RBUTTONDBLCLK = 0x206;
+        const int WM_MOUSEMOVE = 0x200, WM_MOUSELEAVE = 0x2A3;
         const uint SWP_NOACTIVATE = 0x10, SWP_SHOWWINDOW = 0x40, SWP_NOMOVE = 0x2, SWP_NOSIZE = 0x1;
         const uint GW_CHILD = 5;
 
@@ -225,6 +227,7 @@ namespace BatteryTray
         [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h);
         [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc);
         [DllImport("user32.dll")] static extern bool TrackMouseEvent(ref TRACKMOUSEEVENT e);
+        [DllImport("user32.dll")] static extern bool ReleaseCapture();
         [DllImport("gdi32.dll")] static extern IntPtr CreateCompatibleDC(IntPtr dc);
         [DllImport("gdi32.dll")] static extern bool DeleteDC(IntPtr dc);
         [DllImport("gdi32.dll")] static extern IntPtr SelectObject(IntPtr dc, IntPtr obj);
@@ -420,11 +423,20 @@ namespace BatteryTray
                     tipItem = -1;
                     tip.SetToolTip(this, null);
                     break;
+                case WM_LBUTTONDOWN:
+                case WM_RBUTTONDOWN:
+                case WM_LBUTTONDBLCLK:
+                case WM_RBUTTONDBLCLK:
+                    // Not passed to WinForms: it would capture the mouse, and a window holding the
+                    // capture steals every click from the menu we are about to open.
+                    return;
                 case WM_LBUTTONUP:
                 case WM_RBUTTONUP:
+                    ReleaseCapture();
                     tip.SetToolTip(this, null);
                     tipItem = -1;
-                    MenuRequested?.Invoke(Cursor.Position);
+                    var at = Cursor.Position;
+                    BeginInvoke(new Action(() => MenuRequested?.Invoke(at))); // after this message is done
                     return;
             }
             base.WndProc(ref m);
