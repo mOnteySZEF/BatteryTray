@@ -30,7 +30,7 @@ Vendor apps hide battery levels a few clicks deep, and every brand has its own a
 - **Native look.** A compact widget next to the clock, with line icons that match Windows 11. Light and dark taskbars are both supported.
 - **All brands together.** Logitech, SteelSeries, Razer, HyperX, Corsair, Sony, Xbox and any Bluetooth device Windows knows the battery of.
 - **No vendor software needed.** It talks to the devices directly, and G HUB, GG or Synapse can keep running if you use them.
-- **Tiny and quiet.** A single ~125 KB exe with no installer, no drivers and no services. It uses about 35 MB of RAM and polls every 30 seconds.
+- **Tiny and quiet.** A single ~140 KB exe with no installer, no drivers and no services. It uses about 35 MB of RAM and polls every 30 seconds.
 - **Helpful when it matters.** A lightning bolt shows charging, the number turns red at 15%, and a notification pops up before the battery runs out.
 - **English and Polish UI** that follows the Windows display language.
 
