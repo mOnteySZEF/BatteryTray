@@ -30,6 +30,9 @@ namespace BatteryTray
         public static string NoDevices => T("No supported wireless devices found", "Nie znaleziono obsługiwanych urządzeń");
         public static string Searching => T("Looking for devices…", "Szukam urządzeń…");
 
+        public static string MenuStyle => T("Display", "Wygląd");
+        public static string StyleWidget => T("Widget on the taskbar", "Widżet na pasku zadań");
+        public static string StyleTray => T("Separate tray icons", "Osobne ikony w zasobniku");
         public static string MenuRefresh => T("Refresh now", "Odśwież teraz");
         public static string MenuShow => T("Show on taskbar", "Pokaż na pasku zadań");
         public static string MenuAutostart => T("Start with Windows", "Uruchamiaj razem z Windows");

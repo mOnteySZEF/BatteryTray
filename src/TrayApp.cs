@@ -13,7 +13,13 @@ namespace BatteryTray
     internal sealed class HiddenForm : Form
     {
         const int WM_DEVICECHANGE = 0x0219;
+        static readonly int WM_TASKBARCREATED = RegisterWindowMessage("TaskbarCreated");
         public event Action DevicesChanged;
+        /// <summary>Explorer (re)created the taskbar, e.g. after a crash or restart.</summary>
+        public event Action TaskbarCreated;
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern int RegisterWindowMessage(string name);
 
         public HiddenForm()
         {
@@ -28,6 +34,7 @@ namespace BatteryTray
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == WM_DEVICECHANGE) DevicesChanged?.Invoke();
+            else if (m.Msg == WM_TASKBARCREATED && WM_TASKBARCREATED != 0) TaskbarCreated?.Invoke();
             base.WndProc(ref m);
         }
     }
@@ -160,20 +167,28 @@ namespace BatteryTray
             Icon.Text = Tooltip();
         }
 
-        public void CheckLowBattery()
+        /// <summary>True once when the battery drops to 15% (again after it was charged above 20%).</summary>
+        public bool NeedsLowWarning()
         {
-            if (Stale || !Level.HasValue) return;
+            if (Stale || !Level.HasValue) return false;
             if (Charging || Full || Level.Value > 20)
             {
                 lowWarned = false;
-                return;
+                return false;
             }
             if (Level.Value <= 15 && !lowWarned)
             {
                 lowWarned = true;
-                Icon?.ShowBalloonTip(8000, L.LowTitle, L.LowText(Title, Level.Value), ToolTipIcon.Warning);
+                return true;
             }
+            return false;
         }
+
+        public WidgetItem ToWidgetItem() => new WidgetItem
+        {
+            Id = Id, Kind = Kind, Level = Level, Charging = Charging && !Stale, Stale = Stale,
+            Tooltip = (string.IsNullOrEmpty(Name) ? Label : Label + ": " + Name) + "\n" + StateText(),
+        };
 
         void DisposeIcon()
         {
@@ -206,6 +221,9 @@ namespace BatteryTray
         readonly AutoResetEvent wake = new AutoResetEvent(false);
         readonly System.Windows.Forms.Timer debounce = new System.Windows.Forms.Timer { Interval = 2000 };
         readonly System.Windows.Forms.Timer promoteTimer = new System.Windows.Forms.Timer { Interval = 4000 };
+        readonly System.Windows.Forms.Timer widgetWatch = new System.Windows.Forms.Timer { Interval = 2000 };
+        TaskbarWidget widget;
+        DateTime placeholderUntil;
         int promoteRuns;
         bool polledOnce;
         volatile bool quitting;
@@ -226,6 +244,14 @@ namespace BatteryTray
             placeholder.DoubleClick += (s, e) => RefreshNow();
 
             form.DevicesChanged += () => { debounce.Stop(); debounce.Start(); };
+            form.TaskbarCreated += () => { Log.Write("Taskbar re-created"); DropWidget(); UpdateIcons(); };
+            // re-attach the widget if Explorer restarted without us noticing; also ends a temporary placeholder
+            widgetWatch.Tick += (s, e) =>
+            {
+                bool broken = Settings.UseWidget && order.Count > 0 && (widget == null || !widget.Healthy);
+                if (broken || (placeholderUntil != default && DateTime.Now > placeholderUntil)) UpdateIcons();
+            };
+            widgetWatch.Start();
             debounce.Tick += (s, e) => { debounce.Stop(); debounce.Interval = 2000; rescan = true; wake.Set(); };
             SystemEvents.UserPreferenceChanged += OnDisplayChanged;
             SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
@@ -308,19 +334,88 @@ namespace BatteryTray
             }
         }
 
+        // Widget order follows the usual desk layout: headset, mouse, keyboard, controller, other.
+        static int WidgetOrder(DeviceKind k) =>
+            k == DeviceKind.Headset ? 0 : k == DeviceKind.Mouse ? 1 : k == DeviceKind.Keyboard ? 2 : k == DeviceKind.Gamepad ? 3 : 4;
+
         void UpdateIcons()
         {
-            // Create in creation order so icon positions stay stable.
+            if (quitting) return;
+            var shown = order.Where(s => !Settings.IsHidden(s.Id)).ToList();
+            bool useWidget = Settings.UseWidget && EnsureWidget();
+            if (!useWidget) DropWidget();
+
+            // Tray icons are created in creation order so their positions stay stable.
             foreach (var slot in order)
             {
-                slot.SetVisible(!Settings.IsHidden(slot.Id), menu, RefreshNow);
+                slot.SetVisible(!useWidget && shown.Contains(slot), menu, RefreshNow);
                 slot.Render();
-                slot.CheckLowBattery();
             }
-            bool any = order.Any(s => s.Icon != null);
+            if (useWidget)
+                widget.SetItems(shown.OrderBy(s => WidgetOrder(s.Kind)).ThenBy(s => s.Name).Select(s => s.ToWidgetItem()).ToList());
+
+            foreach (var slot in shown.Where(s => s.NeedsLowWarning()))
+                Notify(slot, L.LowTitle, L.LowText(slot.Title, slot.Level ?? 0));
+
+            bool anyVisible = useWidget ? shown.Count > 0 : order.Any(s => s.Icon != null);
+            if (placeholderUntil != default && DateTime.Now > placeholderUntil) placeholderUntil = default;
             placeholder.Text = "BatteryTray – " + (order.Count > 0 ? L.MenuShow : polledOnce ? L.NoDevices : L.Searching);
             if (placeholder.Text.Length > 63) placeholder.Text = placeholder.Text.Substring(0, 63);
-            placeholder.Visible = !any;
+            placeholder.Visible = !anyVisible || placeholderUntil != default;
+        }
+
+        bool EnsureWidget()
+        {
+            if (widget != null && widget.Healthy) return true;
+            DropWidget();
+            if (!TaskbarWidget.Available()) return false;
+            try
+            {
+                var w = new TaskbarWidget();
+                w.MenuRequested += ShowMenuAt;
+                if (!w.Attach())
+                {
+                    w.Dispose();
+                    return false;
+                }
+                widget = w;
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Taskbar widget failed, using tray icons: " + ex.Message);
+                return false;
+            }
+        }
+
+        void DropWidget()
+        {
+            if (widget == null) return;
+            try { widget.Dispose(); } catch { }
+            widget = null;
+        }
+
+        /// <summary>Balloon notification. In widget mode there is no device icon, so the app icon shows up briefly.</summary>
+        void Notify(DeviceSlot slot, string title, string text)
+        {
+            var icon = slot.Icon;
+            if (icon == null)
+            {
+                placeholderUntil = DateTime.Now.AddSeconds(15);
+                placeholder.Visible = true;
+                icon = placeholder;
+            }
+            icon.ShowBalloonTip(8000, title, text, ToolTipIcon.Warning);
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool SetForegroundWindow(IntPtr h);
+
+        void ShowMenuAt(Point p)
+        {
+            SetForegroundWindow(form.Handle); // so the menu closes when clicking elsewhere
+            var screen = Screen.FromPoint(p).Bounds;
+            menu.Show(p, p.Y > screen.Top + screen.Height / 2 ? ToolStripDropDownDirection.AboveLeft : ToolStripDropDownDirection.BelowLeft);
         }
 
         void BuildMenu()
@@ -349,6 +444,10 @@ namespace BatteryTray
                 }
                 menu.Items.Add(show);
             }
+            var style = new ToolStripMenuItem(L.MenuStyle);
+            style.DropDownItems.Add(new ToolStripMenuItem(L.StyleWidget, null, (s, e) => { Settings.UseWidget = true; UpdateIcons(); }) { Checked = Settings.UseWidget });
+            style.DropDownItems.Add(new ToolStripMenuItem(L.StyleTray, null, (s, e) => { Settings.UseWidget = false; UpdateIcons(); }) { Checked = !Settings.UseWidget });
+            menu.Items.Add(style);
             menu.Items.Add(new ToolStripMenuItem(L.MenuAutostart, null, (s, e) => Autostart.Set(!Autostart.IsEnabled)) { Checked = Autostart.IsEnabled });
             menu.Items.Add(new ToolStripMenuItem(L.MenuLog, null, (s, e) => OpenLogFolder()));
             menu.Items.Add(new ToolStripMenuItem(L.MenuAbout, null, (s, e) => OpenUrl(Program.ProjectUrl)));
@@ -360,11 +459,7 @@ namespace BatteryTray
         {
             try
             {
-                form.BeginInvoke(new Action(() =>
-                {
-                    if (quitting) return;
-                    foreach (var slot in order) slot.Render();
-                }));
+                form.BeginInvoke(new Action(UpdateIcons));
             }
             catch { }
         }
@@ -400,6 +495,8 @@ namespace BatteryTray
             SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
             foreach (var slot in order) slot.Dispose();
+            widgetWatch.Stop();
+            DropWidget();
             placeholder.Visible = false;
             placeholder.Dispose();
             Log.Write("Exit");
@@ -412,6 +509,7 @@ namespace BatteryTray
             {
                 debounce.Dispose();
                 promoteTimer.Dispose();
+                widgetWatch.Dispose();
                 menu.Dispose();
                 form.Dispose();
             }

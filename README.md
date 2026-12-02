@@ -1,93 +1,208 @@
+<div align="center">
+
+<img src="docs/logo.png" width="96" alt="BatteryTray logo">
+
 # BatteryTray
 
-Battery level of your wireless mouse, keyboard, headset and game controller as small icons on the Windows taskbar. One icon per device, with the percentage and a glyph that says which device it is.
+**Battery levels of your wireless mouse, keyboard, headset and controller, right on the Windows taskbar.**
 
-![Tray icons](docs/icons.png)
+[![Latest release](https://img.shields.io/github/v/release/mOnteySZEF/BatteryTray?style=flat-square&color=2ea44f)](https://github.com/mOnteySZEF/BatteryTray/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/mOnteySZEF/BatteryTray/total?style=flat-square)](https://github.com/mOnteySZEF/BatteryTray/releases)
+[![Build](https://img.shields.io/github/actions/workflow/status/mOnteySZEF/BatteryTray/build.yml?branch=main&style=flat-square)](https://github.com/mOnteySZEF/BatteryTray/actions)
+[![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=flat-square&logo=windows&logoColor=white)](#installation)
+[![License: MIT](https://img.shields.io/github/license/mOnteySZEF/BatteryTray?style=flat-square)](LICENSE)
 
-- **One tiny exe** (about 100 KB): no installer, no drivers, no background services, nothing to configure.
-- **Starts with Windows** (it can be switched off in the menu).
-- Doesn't need vendor software. It reads the devices directly and can run next to apps like Logitech G HUB or SteelSeries GG.
-- English and Polish UI (it follows the Windows display language).
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/widget-dark.png">
+  <img src="docs/widget-light.png" width="440" alt="BatteryTray widget on the Windows 11 taskbar: headset 64%, mouse 47%, keyboard 21% charging, controller 12%">
+</picture>
 
-## What the icons mean
+[**Download**](https://github.com/mOnteySZEF/BatteryTray/releases/latest) · [Supported devices](#supported-devices) · [FAQ](#faq) · [Report a device](https://github.com/mOnteySZEF/BatteryTray/issues/new/choose)
 
-| | |
+</div>
+
+---
+
+## Why BatteryTray?
+
+Vendor apps hide battery levels a few clicks deep, and every brand has its own app. BatteryTray puts all of them in one place you already look at: the taskbar.
+
+- **Native look.** A compact widget next to the clock, with line icons that match Windows 11. Light and dark taskbars are both supported.
+- **All brands together.** Logitech, SteelSeries, Razer, HyperX, Corsair, Sony, Xbox and any Bluetooth device Windows knows the battery of.
+- **No vendor software needed.** It talks to the devices directly, and G HUB, GG or Synapse can keep running if you use them.
+- **Tiny and quiet.** A single ~125 KB exe with no installer, no drivers and no services. It uses about 35 MB of RAM and polls every 30 seconds.
+- **Helpful when it matters.** A lightning bolt shows charging, the number turns red at 15%, and a notification pops up before the battery runs out.
+- **English and Polish UI** that follows the Windows display language.
+
+## Installation
+
+1. Download **`BatteryTray.exe`** from the [latest release](https://github.com/mOnteySZEF/BatteryTray/releases/latest).
+2. Move it to a permanent folder, for example `C:\Tools\BatteryTray\`.
+3. Run it.
+
+The widget appears to the left of the system tray, and BatteryTray adds itself to *Settings → Apps → Startup*.
+
+> [!NOTE]
+> The exe is not code-signed, so Microsoft Defender SmartScreen may warn on the first run. Click **More info → Run anyway**. The source is in this repository and every release is built by [GitHub Actions](https://github.com/mOnteySZEF/BatteryTray/actions).
+
+**Requirements:** Windows 10 or 11. It uses .NET Framework 4.8, which ships with Windows, so there is nothing else to install.
+
+## Using it
+
+| You see | Meaning |
 |---|---|
-| Glyph | mouse, keyboard, headset, controller, or a battery for any other device |
-| Number | battery % |
-| Green / amber / red | above 35% / 16–35% / 15% or less |
-| Blue | charging |
-| Faded | device asleep, switched off or disconnected; the last known value is shown, and the tooltip says when it was read |
+| 🎧 &nbsp;🖱️ &nbsp;⌨️ &nbsp;🎮 | headset, mouse, keyboard, controller; a battery outline means any other device |
+| `64` | battery level in % |
+| ⚡ after the number | charging |
+| red number | 15% or less |
+| dimmed item | the device is asleep, switched off or disconnected; the last known level stays visible |
 
-A notification pops up when a device drops to 15%. Hover an icon for details. Right-click it for the menu, where you can refresh, hide individual devices, switch autostart and open the log folder.
+- **Hover** an item to see the device name, its exact state and when it was last read.
+- **Click** the widget to open the menu.
+
+| Menu item | What it does |
+|---|---|
+| Refresh now | reads all devices immediately |
+| Show on taskbar | hides or shows individual devices |
+| Display | switches between the **taskbar widget** and **separate tray icons** (one 16 px icon per device) |
+| Start with Windows | turns autostart on or off |
+| Open log folder | opens `%LOCALAPPDATA%\BatteryTray` |
+
+<details>
+<summary>Tray icons mode</summary>
+
+<br>
+
+In *Display → Separate tray icons*, every device gets its own icon in the notification area. The glyph is coloured by level: green, amber at 35% and below, red at 15% and below, blue while charging.
+
+<img src="docs/icons.png" width="540" alt="Tray icon variants">
+
+</details>
 
 ## Supported devices
 
-| Family | How | Status |
-|---|---|---|
-| **Logitech** mice, keyboards and headsets that speak HID++ 2.0: Lightspeed, Unifying and Bolt receivers, USB cable, Bluetooth. This covers G Pro / Superlight, G502 X, G305, MX Master, MX Keys, G915, G733, G535 and more | battery feature discovery (`0x1004`, `0x1000`, `0x1001`, `0x1F20`) | **tested**: PRO X SUPERLIGHT 2 (Lightspeed) |
-| **Logitech** PRO X 2 / X 3 LIGHTSPEED, G522, ASTRO A20 X, ASTRO A50 | Centurion / Astro protocols | untested |
-| **SteelSeries** Arctis Nova 7 / 7X / 7P (all revisions) | vendor HID | **tested**: Arctis Nova 7 |
-| **SteelSeries** Arctis Nova 5 / 5X, Nova 3P / 3X Wireless, Nova Pro Wireless, Nova Pro Omni, Arctis 7+ / 7P+ / 7X+, Arctis 1 / 7 / 7X / 7P / 9 / Pro, Arctis GameBuds | vendor HID | untested |
-| **HyperX** Cloud Flight, Cloud Alpha Wireless, Cloud Alpha 2 Wireless, Cloud II Wireless | vendor HID | untested |
-| **Corsair** VOID family, VOID Wireless V2, HS80 MAX, Virtuoso XT / SE / MAX | vendor HID | untested |
-| **Razer** wireless mice (Viper, DeathAdder, Basilisk, Naga, Cobra, Orochi, Pro Click, …) and keyboards (BlackWidow V3/V4 HyperSpeed, DeathStalker V2 Pro, Joro) | Razer feature reports | untested |
-| **Sony** DualSense, DualSense Edge, DualShock 4 (USB and Bluetooth) | input report | untested |
-| **Xbox** controllers (and anything else on XInput) | XInput, 4 steps only | untested |
-| **Any Bluetooth device** that shows its battery in *Settings → Bluetooth & devices* (headphones, earbuds, mice, keyboards…) | Windows device property | untested |
-| FIFINE HT6, MCHOSE X9, Lenovo Wireless VoIP headset | vendor HID | untested |
+✅ tested on real hardware · 🧪 implemented from protocol documentation, waiting for a user report
 
-"Untested" means the protocol was implemented from the sources listed under [Credits](#credits) but nobody has tried it with this app yet. If your device works, please say so in an issue so the table can be updated. If it doesn't, see [Troubleshooting](#troubleshooting).
+| Brand | Devices | Connection | Status |
+|---|---|---|:---:|
+| **Logitech** | Any HID++ 2.0 mouse, keyboard or headset: G PRO / PRO X SUPERLIGHT, G502 X, G305, G703, G903, MX Master, MX Anywhere, MX Keys, G915, POP, G733, G535 … | Lightspeed, Unifying and Bolt receivers, USB cable, Bluetooth | ✅ PRO X SUPERLIGHT 2<br>🧪 others |
+| **Logitech / Astro** | PRO X 2 LIGHTSPEED, PRO X 3 LIGHTSPEED, G522, ASTRO A20 X, ASTRO A50 (Gen 4 and 5) | dongle / base station | 🧪 |
+| **SteelSeries** | Arctis Nova 7 / 7X / 7P (all revisions) | 2.4 GHz dongle | ✅ Arctis Nova 7 |
+| **SteelSeries** | Arctis Nova 5 / 5X, Nova 3P / 3X Wireless, Nova Pro Wireless, Nova Pro Omni, Arctis 7+ / 7P+ / 7X+, Arctis 1 / 7 / 7X / 7P / 9 / Pro, Arctis GameBuds | dongle / base station | 🧪 |
+| **Razer** | Wireless mice: Viper, DeathAdder, Basilisk, Naga, Cobra, Orochi, Lancehead, Mamba, Atheris, Pro Click … (~50 models)<br>Wireless keyboards: BlackWidow V3/V4 HyperSpeed, DeathStalker V2 Pro, Joro | HyperSpeed dongle, USB cable | 🧪 |
+| **HyperX** | Cloud Flight, Cloud Alpha Wireless, Cloud Alpha 2 Wireless, Cloud II Wireless | dongle | 🧪 |
+| **Corsair** | VOID family, VOID Wireless V2, HS80 MAX, Virtuoso XT / SE / MAX | dongle | 🧪 |
+| **Sony** | DualSense, DualSense Edge, DualShock 4 | USB, Bluetooth | 🧪 |
+| **Microsoft** | Xbox controllers (and anything else on XInput; reports 4 steps only) | Xbox Wireless, Bluetooth | 🧪 |
+| **Any brand** | Bluetooth headphones, earbuds, mice and keyboards whose battery appears in *Settings → Bluetooth & devices* | Bluetooth | 🧪 |
+| **Others** | FIFINE HT6, MCHOSE X9, Lenovo Wireless VoIP headset | dongle | 🧪 |
 
-## Install
+**Your device works, or it's missing?** Please [open a device report](https://github.com/mOnteySZEF/BatteryTray/issues/new/choose). It takes a minute and is the fastest way to move a device from 🧪 to ✅.
 
-1. Download `BatteryTray.exe` from [Releases](https://github.com/mOnteySZEF/BatteryTray/releases).
-2. Put it somewhere permanent (e.g. `C:\Tools\BatteryTray\`) and run it.
+## FAQ
 
-That's it. It adds itself to *Settings → Apps → Startup* under the name `BatteryTray`. The exe isn't code-signed, so SmartScreen may warn the first time; choose *More info → Run anyway*.
+<details>
+<summary><b>My device does not show up.</b></summary>
 
-Requirements: Windows 10 or 11 (it uses the .NET Framework 4.8 that comes with Windows).
+<br>
 
-To uninstall, untick *Start with Windows* in the menu, choose *Exit*, and delete the exe. Settings live in `HKCU\Software\BatteryTray` and the log in `%LOCALAPPDATA%\BatteryTray`.
-
-## Troubleshooting
-
-- **A device doesn't show up.** Its icon appears only after the first successful reading, so wake the device up (move the mouse, switch the headset on).
-- **Icons are hidden under "^".** Windows 11 hides new tray icons. BatteryTray pins its icons once at first start; if you hid them afterwards, drag them back or use *Settings → Personalization → Taskbar → Other system tray icons*.
-- **Diagnostics.** Run `BatteryTray.exe --diag`. It writes a full trace of what was found and every request/response to `%LOCALAPPDATA%\BatteryTray\diag.txt`. Attach that file when opening an issue.
-
-## Build from source
-
-You need the [.NET SDK](https://dotnet.microsoft.com/download) (any version 6 or newer). The app itself targets .NET Framework 4.8, so the result runs without installing anything.
+A device appears after its battery has been read successfully once, so wake it up first: move the mouse or switch the headset on. If it still doesn't appear, run
 
 ```powershell
-dotnet build src\BatteryTray.csproj -c Release
-# or: .\build.ps1  (builds, copies BatteryTray.exe next to the script, restarts it if it was running)
+BatteryTray.exe --diag
 ```
 
-Other switches: `--preview out.png` renders a sheet of all icon variants.
+and attach `%LOCALAPPDATA%\BatteryTray\diag.txt` to a [device report](https://github.com/mOnteySZEF/BatteryTray/issues/new/choose). The file lists the HID devices that were found and every request and response sent to them.
+</details>
 
-### Adding a device
+<details>
+<summary><b>The widget covers my taskbar buttons.</b></summary>
 
-Each family lives in `src/Providers/`. A provider gets the list of HID collections and returns readings. For a simple request/response headset, adding one entry to the table in `Providers/Headsets.cs` is usually enough.
+<br>
+
+The widget sits just left of the notification area. On Windows 10, BatteryTray shrinks the task-button area to make room. On Windows 11 with left-aligned, very full taskbars there may not be enough space. In that case hide a device in *Show on taskbar*, or switch to *Display → Separate tray icons*.
+</details>
+
+<details>
+<summary><b>Does it conflict with G HUB, SteelSeries GG, Synapse or iCUE?</b></summary>
+
+<br>
+
+It shouldn't. BatteryTray only sends read-only battery queries (the same ones those apps send) and opens devices in shared mode; on Logitech HID++ it uses its own software id so replies don't get mixed up. If you do notice a conflict, please [report it](https://github.com/mOnteySZEF/BatteryTray/issues/new/choose).
+</details>
+
+<details>
+<summary><b>Where are the settings? How do I uninstall?</b></summary>
+
+<br>
+
+Settings are in `HKCU\Software\BatteryTray` and the log is in `%LOCALAPPDATA%\BatteryTray`. To uninstall, untick *Start with Windows*, choose *Exit*, and delete the exe.
+</details>
+
+## Building from source
+
+You need the [.NET SDK](https://dotnet.microsoft.com/download) 6 or newer. The app targets .NET Framework 4.8, so the output runs on any Windows 10/11 machine without extra runtimes.
+
+```powershell
+git clone https://github.com/mOnteySZEF/BatteryTray.git
+cd BatteryTray
+dotnet build src\BatteryTray.csproj -c Release   # -> src\bin\Release\BatteryTray.exe
+```
+
+`build.ps1` builds the exe, copies it next to the script and restarts the running copy.
+
+| Switch | Purpose |
+|---|---|
+| `--diag` | writes a full protocol trace to `%LOCALAPPDATA%\BatteryTray\diag.txt` |
+| `--preview-widget out.png [scale] [light]` | renders the widget on a mock taskbar |
+| `--preview out.png` | renders every tray-icon variant |
+
+### Project layout
+
+```
+src/
+├── Providers/        one file per device family (Logitech, Headsets, Razer, Gamepads, Bluetooth)
+├── Hid.cs            raw HID access (SetupAPI + hid.dll, overlapped I/O)
+├── Poller.cs         runs all providers, merges duplicates
+├── TaskbarWidget.cs  the widget embedded in the taskbar
+├── IconRenderer.cs   tray-icon mode
+└── TrayApp.cs        app shell: menu, settings, notifications
+```
+
+To add a device with a simple request/response protocol, add an entry to the table in `src/Providers/Headsets.cs`. Pull requests are welcome; please include a `--diag` trace from the real device.
 
 ## Credits
 
-The protocol details come from these open-source projects. BatteryTray reimplements them independently; no code was copied.
+BatteryTray is an independent implementation. Its protocol details were learned from these open-source projects:
 
-- [HeadsetControl](https://github.com/Sapd/HeadsetControl): headset protocols (SteelSeries, HyperX, Corsair, Logitech, Astro and others)
-- [OpenRazer](https://github.com/openrazer/openrazer) and [razer-battery-report](https://github.com/xzeldon/razer-battery-report): Razer report format, transaction ids and product ids
+- [HeadsetControl](https://github.com/Sapd/HeadsetControl): headset protocols (SteelSeries, HyperX, Corsair, Logitech, Astro and more)
+- [OpenRazer](https://github.com/openrazer/openrazer) and [razer-battery-report](https://github.com/xzeldon/razer-battery-report): Razer report format and device tables
 - [Solaar](https://github.com/pwr-Solaar/Solaar): Logitech HID++
 - Linux `hid-playstation` driver: DualSense / DualShock 4 report layout
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © mOntey
 
 ---
 
-## Po polsku
+<details>
+<summary>🇵🇱 <b>Po polsku</b></summary>
 
-BatteryTray pokazuje na pasku zadań poziom baterii bezprzewodowych myszy, klawiatur, słuchawek i kontrolerów. Każde urządzenie ma osobną ikonkę z % i obrazkiem (mysz, klawiatura, słuchawki, kontroler). Wystarczy pobrać `BatteryTray.exe` z [Releases](https://github.com/mOnteySZEF/BatteryTray/releases) i uruchomić. Program sam dodaje się do autostartu, a wyłączyć to można w menu pod prawym przyciskiem.
+<br>
 
-Lista obsługiwanych urządzeń jest w tabeli powyżej. Jeśli coś nie działa, uruchom `BatteryTray.exe --diag` i dołącz plik `%LOCALAPPDATA%\BatteryTray\diag.txt` do zgłoszenia (issue).
+**BatteryTray** pokazuje na pasku zadań Windows poziom baterii bezprzewodowej myszy, klawiatury, słuchawek i kontrolera. Wygląda jak natywny widżet obok zegara: ikonka urządzenia i liczba %.
+
+1. Pobierz **`BatteryTray.exe`** z [najnowszego wydania](https://github.com/mOnteySZEF/BatteryTray/releases/latest).
+2. Przenieś plik do stałego folderu i uruchom go.
+
+Program sam dodaje się do autostartu. Kliknięcie widżetu otwiera menu, w którym można:
+- odświeżyć odczyt,
+- ukryć wybrane urządzenia,
+- przełączyć wygląd na osobne ikony w zasobniku,
+- wyłączyć autostart.
+
+Błyskawica przy liczbie oznacza ładowanie. Czerwona liczba oznacza 15% lub mniej, a wyszarzona, że urządzenie śpi albo jest wyłączone.
+
+Jeśli Twoje urządzenie nie działa, uruchom `BatteryTray.exe --diag` i dołącz plik `%LOCALAPPDATA%\BatteryTray\diag.txt` do [zgłoszenia](https://github.com/mOnteySZEF/BatteryTray/issues/new/choose).
+</details>

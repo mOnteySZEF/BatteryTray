@@ -59,6 +59,13 @@ namespace BatteryTray
             catch { }
         }
 
+        /// <summary>0 = widget embedded in the taskbar (default), 1 = one tray icon per device.</summary>
+        public static bool UseWidget
+        {
+            get => GetInt("DisplayMode", 0) == 0;
+            set => SetInt("DisplayMode", value ? 0 : 1);
+        }
+
         /// <summary>Devices the user removed from the taskbar (menu "Show on taskbar").</summary>
         public static bool IsHidden(string deviceId) => GetInt("Hidden_" + deviceId, 0) == 1;
 

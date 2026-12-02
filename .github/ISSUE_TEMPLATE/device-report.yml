@@ -1,0 +1,55 @@
+name: Device report
+description: Tell us whether your wireless device works with BatteryTray (or doesn't).
+title: "[Device] "
+labels: ["device report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Reports like this are how devices move from 🧪 *untested* to ✅ *tested* in the README.
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: Brand and exact model name.
+      placeholder: e.g. Logitech G502 X Lightspeed
+    validations:
+      required: true
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection
+      options:
+        - USB dongle / receiver
+        - Bluetooth
+        - USB cable
+        - Base station
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Does it work?
+      options:
+        - "Yes, the level is correct"
+        - "Partly (wrong level, no charging state, …)"
+        - "No, the device does not show up"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: What you expected and what you saw, e.g. the level shown in the vendor app.
+  - type: textarea
+    id: diag
+    attributes:
+      label: Diagnostics
+      description: |
+        Run `BatteryTray.exe --diag` with the device switched on, then drag `%LOCALAPPDATA%\BatteryTray\diag.txt` here.
+        Required if the device does not work.
+  - type: input
+    id: version
+    attributes:
+      label: BatteryTray version and Windows version
+      placeholder: e.g. 2.1.0 on Windows 11 23H2
